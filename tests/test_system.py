@@ -15,6 +15,5 @@ def controller_client():
 def test_system_reboot(controller_client):
     # Write your test code here!
     # Hint: Call the reboot method on controller_client and assert that it returns True.
-    contr = controller_client
-    contr.reboot()
-    assert contr.connect() == True
+    reboot_result = controller_client.reboot()
+    assert reboot_result == True
