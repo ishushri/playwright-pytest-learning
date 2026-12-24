@@ -1,5 +1,5 @@
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 def test_spy_network_requests(page: Page):
     # 1. Create an empty list to store the background request URLs
@@ -21,3 +21,28 @@ def test_spy_network_requests(page: Page):
     # We check if any URL in our list ends with or contains ".css"
     css_loaded = any(".css" in url for url in captured_urls)
     assert css_loaded == True
+
+
+def test_block_css_visual_result(page: Page):
+    # 1. SET THE TRAP: Intercept any CSS request and return an empty body
+    # This must be done BEFORE page.goto()!
+    page.route(
+        "**/assets/*.css", 
+        lambda route: route.fulfill(
+            status=200, 
+            content_type="text/css", 
+            body=""  # Send a completely empty file
+        )
+    )
+    
+    # 2. Navigate to SauceDemo
+    page.goto("https://www.saucedemo.com/")
+    
+    # 3. Perform Login (Playwright can still do this even without styles!)
+    page.get_by_placeholder("Username").fill("standard_user")
+    page.get_by_placeholder("Password").fill("secret_sauce")
+    page.locator("#login-button").click()
+    
+    # 4. Assert that we still successfully logged in
+    expect(page.locator(".title")).to_have_text("Products")
+    page.wait_for_timeout(3000)
